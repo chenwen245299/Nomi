@@ -13,7 +13,8 @@ import type { ViewStyle } from "react-native";
 //
 // Nomi ships light-mode only — there is no dark palette.
 
-export type FeatureId = "chat" | "notes" | "papers" | "todo" | "travel" | "history" | "finance";
+export type FeatureId =
+  "chat" | "notes" | "papers" | "todo" | "travel" | "history" | "finance" | "tools";
 export type SectionId = FeatureId | "settings";
 
 /** Shared shell header height so the rail, collection and content dividers align. */
@@ -197,6 +198,14 @@ const ACCENTS: Record<SectionId, Accent> = {
     iconBadge: "rgba(194,80,122,0.12)",
     wash: "rgba(194,80,122,0.07)",
     rgb: "194,80,122",
+  },
+  tools: {
+    accent: "#4E8A3E",
+    accentText: "#3B6B2E",
+    selectedFill: "rgba(78,138,62,0.14)",
+    iconBadge: "rgba(78,138,62,0.12)",
+    wash: "rgba(78,138,62,0.07)",
+    rgb: "78,138,62",
   },
   settings: {
     accent: "#5E6672",

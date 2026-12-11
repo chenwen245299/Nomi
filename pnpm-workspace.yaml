@@ -6,3 +6,6 @@ allowBuilds:
   # effect). It arrived transitively with jspdf (Markdown → PDF export).
   core-js: false
   esbuild: true
+  # protobufjs's postinstall only checks its own version range; it arrived
+  # transitively with onnxruntime-web (toolbox background removal).
+  protobufjs: false

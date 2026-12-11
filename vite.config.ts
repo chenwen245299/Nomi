@@ -26,8 +26,17 @@ export default defineConfig(async () => ({
   // for a non-existent maplibre-gl-worker.mjs and the map canvas never inits).
   // Excluding it — and pmtiles, which maplibre loads as a protocol — keeps their
   // worker/module resolution intact.
+  //
+  // onnxruntime-web (the toolbox's background removal) loads its own .wasm and
+  // .mjs files relative to the module; pre-bundling breaks those lookups too.
   optimizeDeps: {
-    exclude: ["maplibre-gl", "pmtiles"],
+    exclude: ["maplibre-gl", "pmtiles", "onnxruntime-web"],
+  },
+
+  // The background-removal worker imports ES modules (onnxruntime-web), which
+  // the default IIFE worker format can't express once code-split.
+  worker: {
+    format: "es" as const,
   },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`

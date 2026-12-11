@@ -26,7 +26,9 @@ const MAX_NOTES: usize = 4000;
 // per-day list — are just different groupings of this one array, so a todo never
 // has to be moved between files when its date or quadrant changes.
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+)]
 #[serde(rename_all = "lowercase")]
 pub enum Recurrence {
     #[default]
@@ -39,54 +41,54 @@ pub enum Recurrence {
 
 /// One todo item. `quadrant` is the Eisenhower cell:
 /// 1 = 重要且紧急, 2 = 重要不紧急, 3 = 紧急不重要, 4 = 不重要不紧急.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Todo {
-    id: String,
-    title: String,
+    pub id: String,
+    pub title: String,
     #[serde(default)]
-    notes: String,
-    quadrant: u8,
+    pub notes: String,
+    pub quadrant: u8,
     /// `YYYY-MM-DD` in the user's local calendar, or `None` for "someday".
     /// With `end_date` set this is the first day of a multi-day span.
     #[serde(default)]
-    due_date: Option<String>,
+    pub due_date: Option<String>,
     /// Last day of a task that spans several days, or `None` for a single day.
     /// Always `>= due_date`, and never set without one — `normalize_span`
     /// guarantees both, so readers can treat `None` as "ends the day it starts".
     #[serde(default)]
-    end_date: Option<String>,
+    pub end_date: Option<String>,
     /// Optional start / end clock time (`HH:MM`, 24-hour) on the due date — a time
     /// block for the task. `None` means unset.
     #[serde(default)]
-    start_time: Option<String>,
+    pub start_time: Option<String>,
     #[serde(default)]
-    end_time: Option<String>,
+    pub end_time: Option<String>,
     /// Repetition carried only by the currently active occurrence. When that
     /// occurrence is completed it becomes a one-off history item and the rule
     /// moves to the newly generated next occurrence.
     #[serde(default)]
-    recurrence: Recurrence,
+    pub recurrence: Recurrence,
     /// Original series date. Monthly/yearly advancement uses it so Jan 31 does
     /// not drift to the 28th forever after passing through February.
     #[serde(default)]
-    recurrence_anchor_date: Option<String>,
+    pub recurrence_anchor_date: Option<String>,
     #[serde(default)]
-    done: bool,
+    pub done: bool,
     #[serde(default)]
-    completed_at: Option<u64>,
-    created_at: u64,
-    updated_at: u64,
+    pub completed_at: Option<u64>,
+    pub created_at: u64,
+    pub updated_at: u64,
     /// Manual sort key inside a quadrant, ascending. Rewritten as 0..n by
     /// `reorder_todos`; new items land after the current maximum.
-    order: i64,
+    pub order: i64,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
-struct TodoFile {
-    schema_version: u32,
-    todos: Vec<Todo>,
+pub struct TodoList {
+    pub schema_version: u32,
+    pub todos: Vec<Todo>,
 }
 
 /// Partial update. Every field is optional: absent means "leave unchanged".
@@ -153,7 +155,7 @@ fn load(app: &AppHandle) -> Result<Vec<Todo>, String> {
     }
     let contents =
         fs::read_to_string(&path).map_err(|error| format!("无法读取待办数据：{error}"))?;
-    let file: TodoFile = serde_json::from_str(&contents).map_err(|error| {
+    let file: TodoList = serde_json::from_str(&contents).map_err(|error| {
         format!(
             "待办数据无法解析，为保护数据没有覆盖它。文件：{}；错误：{error}",
             path.display()
@@ -170,7 +172,7 @@ fn load(app: &AppHandle) -> Result<Vec<Todo>, String> {
 
 fn save(app: &AppHandle, todos: &[Todo]) -> Result<(), String> {
     let path = todo_file(app)?;
-    let file = TodoFile {
+    let file = TodoList {
         schema_version: SCHEMA_VERSION,
         todos: todos.to_vec(),
     };

@@ -74,6 +74,10 @@ jobs:
         shell: bash
         run: |
           TAG_NAME=${{ steps.tag-name.outputs.tag }}
+          # Release notes live in the annotated tag's message. actions/checkout can
+          # rewrite the pushed tag as a lightweight one (actions/checkout#882),
+          # which would hand us the commit message instead; refetch the real tag.
+          git fetch --force --tags origin
           MESSAGE=$(git tag -l --format='%(contents)' "$TAG_NAME")
           if [ -z "$MESSAGE" ]; then
             MESSAGE="See commit history for changes."

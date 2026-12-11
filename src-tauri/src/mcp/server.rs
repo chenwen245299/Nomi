@@ -25,7 +25,7 @@ use crate::exa;
 
 /// How the agent is told to use this server.
 const INSTRUCTIONS: &str = "\
-Read-only access to the user's Nomi chat data: their AI assistants (each with its \
+Read-only access to the user's Nomi data: their Todo list and chat data, including AI assistants (each with its \
 own system prompt) and the conversations held with each one — messages plus any \
 image, audio, video and file attachments.
 
@@ -46,6 +46,9 @@ Use `web_search` when the answer needs current or external information. It \
 returns source URLs and query-relevant excerpts from Exa; cite those URLs in \
 the answer. The user must first add an Exa API Key in Nomi → Settings → General.
 
+Use `list_todos` to read the current Todo list, including due dates, recurrence, \
+completion state and Eisenhower quadrant. Nomi currently has no built-in poetry \
+collection, so this server does not provide a poetry tool.\n\n\
 This server is read-only. It cannot reveal the user's AI provider settings or \
 API keys; the Exa key is decrypted only inside Nomi for the outgoing search \
 request and is never returned to the MCP client.";
@@ -231,10 +234,28 @@ impl NomiMcpServer {
     fn root(&self) -> Result<String, ErrorData> {
         self.source.chat_root().map_err(bad_request)
     }
+
+    fn data_root(&self) -> Result<String, ErrorData> {
+        self.source.data_root().map_err(bad_request)
+    }
 }
 
 #[tool_router(router = generated_tool_router)]
 impl NomiMcpServer {
+    /// Read the current Todo list.
+    #[tool(
+        name = "list_todos",
+        description = "Read the user's current Nomi Todo list. Returns each todo's id, title, notes, Eisenhower quadrant, due and end dates, time block, recurrence, completion state, timestamps and sort order. This is read-only; Nomi's MCP server does not modify todos.",
+        annotations(title = "List todos", read_only_hint = true)
+    )]
+    async fn list_todos(
+        &self,
+        Parameters(_): Parameters<NoParams>,
+    ) -> Result<Json<tools::TodoListResponse>, ErrorData> {
+        let root = self.data_root()?;
+        blocking(move || tools::list_todos(&root)).await.map(Json)
+    }
+
     /// One-call summary of the whole chat store.
     #[tool(
         name = "get_chat_overview",
@@ -437,6 +458,7 @@ mod tests {
         "get_chat_overview",
         "list_assistants",
         "list_chats",
+        "list_todos",
         "web_search",
     ];
 
@@ -504,10 +526,10 @@ mod tests {
         let tool = router()
             .list_all()
             .into_iter()
-            .find(|t| t.name == "list_chats")
-            .expect("list_chats missing");
+            .find(|t| t.name == "list_todos")
+            .expect("list_todos missing");
         let rendered = serde_json::to_string(tool.output_schema.as_ref().unwrap()).unwrap();
-        for field in ["title", "assistant_id", "message_count", "total", "offset"] {
+        for field in ["schemaVersion", "todos", "dueDate", "recurrence"] {
             assert!(rendered.contains(field), "inlining dropped '{field}'");
         }
     }
@@ -553,6 +575,15 @@ mod protocol_tests {
             self.0
                 .clone()
                 .ok_or_else(|| "尚未选择数据文件夹。".to_string())
+        }
+
+        // Mirrors the real layout, where the chat root is `<data root>/chat`.
+        fn data_root(&self) -> Result<String, String> {
+            let chat_root = self.chat_root()?;
+            std::path::Path::new(&chat_root)
+                .parent()
+                .map(|path| path.to_string_lossy().to_string())
+                .ok_or_else(|| "无法定位数据文件夹。".to_string())
         }
     }
 
@@ -679,7 +710,8 @@ mod protocol_tests {
             .find(|m| m["id"] == 1)
             .expect("no tools/list response");
         let tools = listing["result"]["tools"].as_array().unwrap();
-        assert_eq!(tools.len(), 6, "unexpected tool count");
+        // Keep in step with `tests::EXPECTED_TOOLS`.
+        assert_eq!(tools.len(), 7, "unexpected tool count");
         let wire = listing["result"].to_string();
         assert!(!wire.contains("$ref"), "a dangling $ref reached the client");
         assert!(!wire.contains("$defs"), "$defs reached the client");

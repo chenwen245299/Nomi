@@ -12,6 +12,7 @@ mod pdf;
 mod providers;
 mod storage;
 mod todos;
+mod tools;
 mod travel;
 mod tts;
 mod windowing;
@@ -66,6 +67,11 @@ use todos::{
     clear_done_todos, create_todo, delete_todo, reorder_todos, todo_reveal_path, todos_list,
     update_todo,
 };
+use tools::{
+    tools_dir_path, tools_pdf_page_count, tools_pdf_render_page, tools_read_bytes, tools_read_file,
+    tools_read_text, tools_remove, tools_removebg_models_ready, tools_save_file, tools_write_bytes,
+    tools_write_text,
+};
 use travel::{
     travel_create_note, travel_create_plan, travel_delete_map, travel_delete_note,
     travel_delete_plan, travel_download_map, travel_get_settings, travel_import_map,
@@ -97,7 +103,22 @@ pub fn run() {
         .manage(RenderJobs::default())
         .manage(PapersState::default())
         .manage(PendingTabs::default())
+        .register_asynchronous_uri_scheme_protocol(
+            tools::MODEL_PROTOCOL,
+            tools::serve_model_protocol,
+        )
         .invoke_handler(tauri::generate_handler![
+            tools_dir_path,
+            tools_pdf_page_count,
+            tools_pdf_render_page,
+            tools_read_bytes,
+            tools_read_file,
+            tools_read_text,
+            tools_remove,
+            tools_removebg_models_ready,
+            tools_save_file,
+            tools_write_bytes,
+            tools_write_text,
             get_storage_status,
             get_storage_usage,
             set_storage_root,

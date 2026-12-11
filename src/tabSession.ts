@@ -1,5 +1,6 @@
 import type { PapersView } from "./papers";
 import type { SectionId } from "./theme";
+import type { ToolId } from "./tools/registry";
 import type { TodoLayout, TodoScope } from "./todo/views";
 
 export type SettingsTab = "storage" | "chat" | "providers" | "mcp";
@@ -22,6 +23,8 @@ export type Tab = {
   todoScope: TodoScope;
   todoLayout: TodoLayout;
   settingsTab: SettingsTab;
+  // Toolbox: the open tool, or null for the overview.
+  toolId: ToolId | null;
 };
 
 export type TabSession = { tabs: Tab[]; activeId: number };
@@ -45,6 +48,7 @@ export function makeTab(id: number, section: SectionId): Tab {
     todoScope: "week",
     todoLayout: "board",
     settingsTab: "storage",
+    toolId: null,
   };
 }
 
@@ -58,13 +62,34 @@ function oneOf<T extends string>(raw: unknown, values: readonly T[], fallback: T
 
 const stringOrNull = (raw: unknown): string | null => (typeof raw === "string" ? raw : null);
 
+// Inlined rather than imported: this module stays free of runtime imports (the
+// tab tests load it straight into Node). Record<ToolId, …> keeps it complete.
+const TOOL_IDS: Record<ToolId, true> = {
+  case: true,
+  diff: true,
+  stats: true,
+  bibtex: true,
+  format: true,
+  color: true,
+  latex: true,
+  table: true,
+  removebg: true,
+  printer: true,
+  qrcode: true,
+};
+
+const toolIdOrNull = (raw: unknown): ToolId | null =>
+  typeof raw === "string" && Object.prototype.hasOwnProperty.call(TOOL_IDS, raw)
+    ? (raw as ToolId)
+    : null;
+
 /** Stored data and detached payloads may come from an older build or be corrupt.
  *  Accept known fields only, filling missing navigation state with defaults. */
 function parseTab(raw: unknown, id: number): Tab | null {
   if (!isRecord(raw)) return null;
   const section = oneOf<SectionId | "">(
     raw.section,
-    ["chat", "notes", "papers", "todo", "travel", "history", "finance", "settings"],
+    ["chat", "notes", "papers", "todo", "travel", "history", "finance", "tools", "settings"],
     "",
   );
   if (!section) return null;
@@ -91,6 +116,7 @@ function parseTab(raw: unknown, id: number): Tab | null {
       ["storage", "chat", "providers", "mcp"],
       "storage",
     ),
+    toolId: toolIdOrNull(raw.toolId),
   };
 }
 

@@ -57,6 +57,25 @@ use serde::Serialize;
 use serde_json::Value;
 use std::path::{Component, Path, PathBuf};
 
+/// Read the user's current Todo list from the active data folder.
+/// The file is deserialized into the same type used by the native commands, so
+/// external clients receive the canonical Nomi field names and values.
+pub fn list_todos(data_root: &str) -> Result<crate::todos::TodoList, String> {
+    let path = PathBuf::from(data_root).join("todo").join("todos.json");
+    if !path.exists() {
+        return Ok(crate::todos::TodoList {
+            schema_version: 2,
+            todos: Vec::new(),
+        });
+    }
+    let raw = std::fs::read_to_string(&path).map_err(|e| format!("无法读取 Todo 数据：{e}"))?;
+    let file: crate::todos::TodoList = serde_json::from_str(&raw)
+        .map_err(|e| format!("Todo 数据无法解析，为保护数据没有修改它。错误：{e}"))?;
+    Ok(file)
+}
+
+pub type TodoListResponse = crate::todos::TodoList;
+
 const ASSISTANT_FILE: &str = "assistant.json";
 const CONVERSATION_FILE: &str = "conversation.json";
 const MESSAGES_FILE: &str = "messages.json";

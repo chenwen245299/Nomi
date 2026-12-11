@@ -51,6 +51,8 @@ import {
   RiSettings4Fill,
   RiSettings4Line,
   RiTerminalBoxLine,
+  RiToolsFill,
+  RiToolsLine,
   RiWallet3Fill,
   RiWallet3Line,
 } from "@remixicon/react";
@@ -94,6 +96,7 @@ import { scopeLabel, type TodoLayout, type TodoScope } from "./todo/views";
 import { initVersion, startAutoUpdate, stopAutoUpdate } from "./updater/store";
 import { detachTabToWindow, isMainWindow, windowLabel } from "./tabWindows";
 import { makeTab, readTabSession, saveTabSession, type SettingsTab, type Tab } from "./tabSession";
+import { ToolsCollection, ToolsMainColumn, toolMeta, type ToolId } from "./tools";
 import {
   accentFor,
   badgeGlow,
@@ -225,6 +228,17 @@ const sections: SectionMeta[] = [
     actionLabel: "新增记录",
     icon: RiWallet3Line,
     iconFill: RiWallet3Fill,
+  },
+  {
+    id: "tools",
+    label: "工具箱",
+    collectionTitle: "工具箱",
+    description: "写作、论文与日常处理的小工具，全部在本地运行。",
+    emptyTitle: "选择一个工具",
+    emptyDescription: "工具的历史记录会保存在 tools 文件夹中。",
+    actionLabel: "",
+    icon: RiToolsLine,
+    iconFill: RiToolsFill,
   },
   {
     id: "settings",
@@ -1311,6 +1325,9 @@ function App({ detachedTab }: { detachedTab?: unknown }) {
   const selectTravelNote = (id: string | null) => patchActiveTab({ travelNoteId: id });
   const selectHistoryEvent = (id: string | null) => patchActiveTab({ historyEventId: id });
 
+  // ── Toolbox navigation ──
+  const selectTool = (toolId: ToolId | null) => patchActiveTab({ toolId });
+
   // ── Todo navigation ──
   const selectTodoScope = (todoScope: TodoScope) => patchActiveTab({ todoScope });
   const selectTodoLayout = (todoLayout: TodoLayout) => patchActiveTab({ todoLayout });
@@ -1505,6 +1522,9 @@ function App({ detachedTab }: { detachedTab?: unknown }) {
     }
     if (tab.section === "settings") {
       return SETTINGS_LABEL[tab.settingsTab];
+    }
+    if (tab.section === "tools" && tab.toolId) {
+      return toolMeta(tab.toolId).label;
     }
     return metaFor(tab.section).label;
   }
@@ -1712,6 +1732,7 @@ function App({ detachedTab }: { detachedTab?: unknown }) {
                 onSelectSettingsTab={setSettingsTab}
                 onSelectHistoryEvent={selectHistoryEvent}
                 onSelectTodoScope={selectTodoScope}
+                onSelectTool={selectTool}
                 onSelectTravelNote={selectTravelNote}
                 papers={papers}
                 settingsTab={activeTab?.settingsTab ?? "storage"}
@@ -1741,6 +1762,7 @@ function App({ detachedTab }: { detachedTab?: unknown }) {
             onOpenPaper={openPaper}
             onSelectPaper={selectPaper}
             onSelectTodoLayout={selectTodoLayout}
+            onSelectTool={selectTool}
             onSelectTravelNote={selectTravelNote}
             onSelectHistoryEvent={selectHistoryEvent}
             onSetPapersView={setPapersView}
@@ -2475,6 +2497,7 @@ function CollectionColumn({
   onSelectHistoryEvent,
   onSelectSettingsTab,
   onSelectTodoScope,
+  onSelectTool,
   onSelectTravelNote,
   papers,
   settingsTab,
@@ -2503,6 +2526,7 @@ function CollectionColumn({
   onSelectHistoryEvent: (id: string | null) => void;
   onSelectSettingsTab: (tab: SettingsTab) => void;
   onSelectTodoScope: (scope: TodoScope) => void;
+  onSelectTool: (id: ToolId | null) => void;
   onSelectTravelNote: (id: string | null) => void;
   papers: PapersData;
   settingsTab: SettingsTab;
@@ -2521,9 +2545,11 @@ function CollectionColumn({
   const isFinance = activeSection === "finance";
   const isTravel = activeSection === "travel";
   const isHistory = activeSection === "history";
-  // Notes, papers, todo, finance and travel bring their own create + filter
-  // controls, so the generic header button and search box stay out of their way.
-  const ownsControls = isNotes || isPapers || isTodo || isFinance || isTravel || isHistory;
+  const isTools = activeSection === "tools";
+  // Notes, papers, todo, finance, travel, history and tools bring their own create
+  // + filter controls, so the generic header button and search box stay out of their way.
+  const ownsControls =
+    isNotes || isPapers || isTodo || isFinance || isTravel || isHistory || isTools;
 
   return (
     <View
@@ -2668,6 +2694,8 @@ function CollectionColumn({
           onSelectEvent={onSelectHistoryEvent}
           selectedEventId={tab?.historyEventId ?? null}
         />
+      ) : isTools ? (
+        <ToolsCollection accent={accent} onSelect={onSelectTool} selectedId={tab?.toolId ?? null} />
       ) : (
         <View style={styles.collectionEmpty}>
           <Text style={styles.collectionEmptyText}>暂无{meta.label}</Text>
@@ -2696,6 +2724,7 @@ function MainColumn({
   onOpenPaper,
   onSelectPaper,
   onSelectTodoLayout,
+  onSelectTool,
   onSelectTravelNote,
   onSelectHistoryEvent,
   onSetPapersView,
@@ -2730,6 +2759,7 @@ function MainColumn({
   onOpenPaper: (id: string) => void;
   onSelectPaper: (id: string | null) => void;
   onSelectTodoLayout: (layout: TodoLayout) => void;
+  onSelectTool: (id: ToolId | null) => void;
   onSelectTravelNote: (id: string | null) => void;
   onSelectHistoryEvent: (id: string | null) => void;
   onSetPapersView: (view: PapersView) => void;
@@ -2785,6 +2815,15 @@ function MainColumn({
           onSelectEvent={onSelectHistoryEvent}
           selectedEventId={tab?.historyEventId ?? null}
         />
+      </View>
+    );
+  }
+
+  // Toolbox: its own header, tool list overview and docked history panel.
+  if (activeSection === "tools") {
+    return (
+      <View style={[styles.mainColumn, glass(12, 120)]}>
+        <ToolsMainColumn accent={accent} onSelectTool={onSelectTool} toolId={tab?.toolId ?? null} />
       </View>
     );
   }

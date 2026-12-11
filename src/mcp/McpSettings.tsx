@@ -15,6 +15,7 @@ type PressState = { pressed: boolean; hovered?: boolean; focused?: boolean };
 // What the external AI can do once connected — shown so the user knows exactly
 // what they are exposing before flipping the switch on.
 const TOOLS: { name: string; desc: string }[] = [
+  { name: "list_todos", desc: "读取当前待办及日期、重复规则、完成状态与象限" },
   { name: "get_chat_overview", desc: "统计助手、对话、消息与各类附件的数量" },
   { name: "list_assistants", desc: "列出所有助手及其系统提示词" },
   { name: "list_chats", desc: "按助手查看对话列表（可搜索标题）" },
@@ -303,7 +304,7 @@ export function McpSettings({ mcp }: { mcp: McpController }) {
             <Text style={styles.toggleTitle}>MCP 服务器</Text>
             <Text style={styles.toggleDesc}>
               开启后，外部 AI 客户端（如 Claude Code、Claude Desktop、Codex）可通过 stdio
-              只读访问你的聊天数据。无论 Nomi 是否在运行都可使用。
+              只读访问你的 Todo 和聊天数据。无论 Nomi 是否在运行都可使用。
             </Text>
           </View>
           <Toggle onChange={(next) => void mcp.toggleEnabled(next)} value={enabled} />
@@ -364,7 +365,7 @@ export function McpSettings({ mcp }: { mcp: McpController }) {
         <View style={styles.noteRow}>
           <RiShieldCheckLine color={theme.t.statusGreenText} size={18} />
           <Text style={styles.noteText}>
-            该服务器为只读，可读取聊天内容并通过 Exa 搜索公开互联网。它无法读取你的 AI
+            该服务器为只读，可读取 Todo、聊天内容并通过 Exa 搜索公开互联网。当前没有内置古诗词数据集，因此不提供诗词查询工具。它无法读取你的 AI
             服务商设置或导出任何 API 密钥；Exa Key 仅在 Nomi 后端发起搜索请求时解密，不经过 MCP
             通道。
           </Text>

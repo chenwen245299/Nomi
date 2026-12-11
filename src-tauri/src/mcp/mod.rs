@@ -1,4 +1,4 @@
-//! A read-only MCP server exposing the user's chat data to external agents.
+//! A read-only MCP server exposing the user's Todo and chat data to external agents.
 //!
 //! # Shape
 //!
@@ -19,7 +19,7 @@
 //! a torn file.
 //!
 //! Everything reachable from here goes through `tools`, which reads only the
-//! `chat/` folder — never the AI provider config or the API keys in the OS
+//! `chat/` and `todo/` folders — never the AI provider config or the API keys in the OS
 //! keychain.
 
 pub mod server;
@@ -118,6 +118,9 @@ pub trait ChatSource: Send + Sync + 'static {
     /// shows the user verbatim, so "switched off" and "no data folder" must not
     /// read as the same thing.
     fn chat_root(&self) -> Result<String, String>;
+
+    /// The active Nomi data folder, checked on every request just like chat access.
+    fn data_root(&self) -> Result<String, String>;
 }
 
 /// Reads the data folder the app recorded, on every call.
@@ -138,6 +141,15 @@ impl ChatSource for StoredChatRoot {
         let root = data_root_on_disk()
             .ok_or("Nomi 尚未选择数据文件夹。请先在应用中选择一个，然后重试。")?;
         Ok(root.join(CHAT_DIR).to_string_lossy().to_string())
+    }
+
+    fn data_root(&self) -> Result<String, String> {
+        if !enabled_on_disk() {
+            return Err("Nomi 的 MCP 服务器已关闭。请在 Nomi → 设置 → MCP 中重新开启。".into());
+        }
+        data_root_on_disk()
+            .map(|path| path.to_string_lossy().to_string())
+            .ok_or("Nomi 尚未选择或无法访问数据文件夹。请先在应用中选择一个，然后重试。".into())
     }
 }
 

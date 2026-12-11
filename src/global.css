@@ -407,3 +407,20 @@ textarea#nomi-finance-composer:focus {
     transition: none;
   }
 }
+
+/* Toolbox: inline spinner used by tool buttons (src/tools/ui.tsx). */
+@keyframes nomi-tools-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Toolbox · LaTeX → PNG preview: larger formula, no display-mode margins so
+   the exported PNG is cropped tight to the formula. */
+.nomi-latex-output .katex {
+  font-size: 1.5em;
+}
+
+.nomi-latex-output .katex-display {
+  margin: 0;
+}
